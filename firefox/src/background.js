@@ -1,6 +1,6 @@
 import { ext as chrome } from './lib/ext.js';
 import { getSettings, getPresets, addHistory, applyVariables, BASE_INSTRUCTION } from './lib/store.js';
-import { buildPayload, loadImage, generate, listModels } from './lib/gemini.js';
+import { buildPayload, loadImage, generateWithRetry, listModels } from './lib/gemini.js';
 
 const jobKey = (tabId) => `job:${tabId}`;
 const beatKey = (tabId) => `beat:${tabId}`;
@@ -67,12 +67,18 @@ async function run(tabId, presetId) {
       if (data.imagens.length > list.length) skipped.push(`${data.imagens.length - list.length} imagem(ns) acima do limite`);
     }
 
-    await setJob(tabId, { step: 'Aguardando o Gemini' });
-    const result = await generate({
+    const result = await generateWithRetry({
       settings: { ...settings, baseInstruction: BASE_INSTRUCTION },
       preset: { ...preset, prompt: applyVariables(preset.prompt, { ticket: data.ticket.numero }) },
       payload,
       images
+    }, {
+      onAttempt: ({ model, fallback, attempt }) => setJob(tabId, {
+        step: `${fallback ? 'Modelo reserva' : 'Aguardando o Gemini'} (${model})${attempt ? `, tentativa ${attempt + 1}` : ''}`
+      }),
+      onWait: ({ model, attempt, of, secs }) => setJob(tabId, {
+        step: `${model} sobrecarregado, nova tentativa ${attempt}/${of} em ${secs} s`
+      })
     });
 
     const done = {
@@ -85,6 +91,8 @@ async function run(tabId, presetId) {
       sent: { chars: payload.length, images: images.length, imageBytes: images.reduce((s, i) => s + i.bytes, 0) },
       skipped,
       actionType: preset.actionType,
+      model: result.model,
+      fallback: result.fallback,
       finishedAt: Date.now()
     };
     await setJob(tabId, done);
@@ -94,7 +102,7 @@ async function run(tabId, presetId) {
       preset: preset.name,
       text: done.text,
       usage: done.usage,
-      model: settings.model,
+      model: result.model,
       date: done.finishedAt
     });
     return done;

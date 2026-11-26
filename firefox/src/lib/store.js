@@ -11,6 +11,8 @@ export const DEFAULT_SETTINGS = {
   thinkingBudget: -1,
   temperature: 0.2,
   timeoutSec: 180,
+  retries: 2,
+  fallbackModels: '',
   stripSignatures: true,
   guideline: ''
 };

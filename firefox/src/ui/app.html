@@ -131,6 +131,11 @@
           </div>
           <datalist id="c-models"></datalist>
           <div class="row">
+            <label class="field grow"><span>Modelos reserva, em ordem, separados por vírgula. Usados quando o principal estiver sobrecarregado.</span><input type="text" id="c-fallback" placeholder="ex.: um flash-lite, depois outro flash estável"></label>
+            <label class="field" style="width: 160px"><span>Tentativas extras por modelo</span><input type="number" id="c-retries" min="0" max="5"></label>
+          </div>
+          <div class="small muted" id="c-models-hint"></div>
+          <div class="row">
             <label class="field grow"><span>Lado máximo da imagem (px)</span><input type="number" id="c-side" min="256" max="3072" step="64"></label>
             <label class="field grow"><span>Qualidade JPEG (0,1 a 1)</span><input type="number" id="c-quality" min="0.1" max="1" step="0.05"></label>
             <label class="field grow"><span>Máximo de imagens</span><input type="number" id="c-max" min="0" max="50"></label>

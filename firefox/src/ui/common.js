@@ -121,5 +121,6 @@ export function usageLine(job) {
   const u = job.usage;
   const parts = [`entrada ${u.input.toLocaleString('pt-BR')}`, `saída ${u.output.toLocaleString('pt-BR')}`];
   if (u.thinking) parts.push(`raciocínio ${u.thinking.toLocaleString('pt-BR')}`);
-  return `${parts.join(' · ')} tokens`;
+  const model = job.model ? `${job.model}${job.fallback ? ' (reserva)' : ''} · ` : '';
+  return `${model}${parts.join(' · ')} tokens`;
 }

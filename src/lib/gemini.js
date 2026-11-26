@@ -53,6 +53,63 @@ export async function loadImage(url, { maxSide, quality }) {
   return { mime: 'image/jpeg', data: toBase64(await out.arrayBuffer()), width: w, height: h, bytes: out.size };
 }
 
+// Erro da API com a informação de que vale tentar de novo (sobrecarga, cota, instabilidade).
+export class GeminiError extends Error {
+  constructor(message, { status = 0, retriable = false, timeout = false, retryAfter = 0 } = {}) {
+    super(message);
+    this.status = status;
+    this.retriable = retriable;
+    this.timeout = timeout;
+    this.retryAfter = retryAfter;
+  }
+}
+
+const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
+const RETRY_TEXT = /overload|high demand|unavailable|try again|resource.?exhausted|capacity|rate limit/i;
+
+function parseRetryDelay(json) {
+  const info = (json?.error?.details || []).find((d) => String(d['@type'] || '').includes('RetryInfo'));
+  const m = String(info?.retryDelay || '').match(/([\d.]+)s/);
+  return m ? Number(m[1]) : 0;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export function parseModelList(text) {
+  return String(text || '').split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean);
+}
+
+// Tenta o modelo principal com repetições e espera crescente; se continuar
+// sobrecarregado, passa para os modelos reserva, na ordem.
+export async function generateWithRetry(args, { onWait, onAttempt } = {}) {
+  const { settings } = args;
+  const models = [settings.model, ...parseModelList(settings.fallbackModels)]
+    .filter((m, i, arr) => m && arr.indexOf(m) === i);
+  const retries = Math.max(0, Math.min(5, Number(settings.retries ?? 2)));
+  const backoff = [4, 10, 20, 30, 30];
+  let last;
+
+  for (let mi = 0; mi < models.length; mi++) {
+    const model = models[mi];
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      await onAttempt?.({ model, fallback: mi > 0, attempt });
+      try {
+        const result = await generate({ ...args, settings: { ...settings, model } });
+        return { ...result, model, fallback: mi > 0 };
+      } catch (e) {
+        last = e;
+        if (!(e instanceof GeminiError) || !e.retriable) throw e;
+        if (e.timeout || attempt === retries) break;
+        const secs = Math.min(30, Math.max(e.retryAfter || 0, backoff[attempt]));
+        await onWait?.({ model, attempt: attempt + 1, of: retries, secs, reason: e.message });
+        await sleep(secs * 1000);
+      }
+    }
+  }
+  const tried = models.join(', ');
+  throw new GeminiError(`${last?.message || 'Falha no Gemini.'} (modelos tentados: ${tried})`, { status: last?.status });
+}
+
 export async function generate({ settings, preset, payload, images }) {
   if (!settings.apiKey) throw new Error('Informe a chave da API do Gemini nas configurações.');
 
@@ -88,12 +145,18 @@ export async function generate({ settings, preset, payload, images }) {
     });
     json = await res.json().catch(() => ({}));
   } catch (e) {
-    if (e.name === 'AbortError') throw new Error(`O Gemini não respondeu em ${timeoutSec} s. Tente de novo, reduza as imagens ou o orçamento de raciocínio.`);
-    throw new Error(`Falha de rede ao chamar o Gemini: ${e.message}`);
+    if (e.name === 'AbortError') {
+      throw new GeminiError(`O Gemini (${settings.model}) não respondeu em ${timeoutSec} s.`, { retriable: true, timeout: true });
+    }
+    throw new GeminiError(`Falha de rede ao chamar o Gemini: ${e.message}`, { retriable: true });
   } finally {
     clearTimeout(timer);
   }
-  if (!res.ok) throw new Error(json?.error?.message || `Gemini respondeu HTTP ${res.status}`);
+  if (!res.ok) {
+    const msg = json?.error?.message || `Gemini respondeu HTTP ${res.status}`;
+    const retriable = RETRY_STATUS.has(res.status) || RETRY_TEXT.test(msg);
+    throw new GeminiError(msg, { status: res.status, retriable, retryAfter: parseRetryDelay(json) });
+  }
 
   const cand = json.candidates?.[0];
   const text = (cand?.content?.parts || [])

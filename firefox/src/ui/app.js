@@ -243,6 +243,8 @@ async function initConfig() {
   $('#c-thinking').value = s.thinkingBudget;
   $('#c-temp').value = s.temperature;
   $('#c-timeout').value = s.timeoutSec;
+  $('#c-fallback').value = s.fallbackModels;
+  $('#c-retries').value = s.retries;
   $('#c-signature').checked = s.stripSignatures;
   $('#c-guideline').value = s.guideline;
 
@@ -257,6 +259,8 @@ async function initConfig() {
       thinkingBudget: Number($('#c-thinking').value),
       temperature: Number($('#c-temp').value) || 0,
       timeoutSec: Math.min(600, Math.max(30, Number($('#c-timeout').value) || 180)),
+      fallbackModels: $('#c-fallback').value.split(/[\s,;]+/).filter(Boolean).join(', '),
+      retries: Math.min(5, Math.max(0, Math.round(Number($('#c-retries').value) || 0))),
       stripSignatures: $('#c-signature').checked,
       guideline: $('#c-guideline').value
     });
@@ -273,6 +277,7 @@ async function initConfig() {
     btn.disabled = false;
     if (!r?.ok) { alert(r?.error || 'Falha ao carregar modelos.'); return; }
     $('#c-models').replaceChildren(...r.models.map((m) => h('option', { value: m })));
+    $('#c-models-hint').textContent = `Disponíveis para esta chave: ${r.models.join(', ')}`;
     flash(btn, `${r.models.length} modelos`);
   };
 }
