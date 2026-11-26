@@ -1,4 +1,5 @@
-import { $, $$, h, send, movideskTabs, getJob, watchJob, flash, usageLine } from './common.js';
+import { ext as chrome } from '../lib/ext.js';
+import { $, $$, h, send, movideskTabs, getJob, watchJob, flash, usageLine, hasHosts, requestHosts } from './common.js';
 import {
   getSettings, saveSettings, getPresets, savePresets, getHistory, clearHistory, newId, DEFAULT_PRESETS, PRESET_VARIABLES
 } from '../lib/store.js';
@@ -68,7 +69,10 @@ async function fillTabSelect() {
 async function loadTicket() {
   const settings = await getSettings();
   show($('#a-empty'), false);
-  show($('#a-body'), true);
+  const allowed = await hasHosts();
+  show($('#a-perm'), !allowed);
+  show($('#a-body'), allowed);
+  if (!allowed) return;
   if (!tabId) {
     $('#a-empty').textContent = 'Abra um ticket do Movidesk em outra aba e clique em "Ler novamente".';
     show($('#a-empty'));
@@ -111,6 +115,7 @@ async function loadTicket() {
 }
 
 function initAnalysis() {
+  $('#btn-perm').onclick = () => requestHosts().then((ok) => { if (ok) loadTicket(); });
   $('#tab-select').onchange = (e) => { tabId = Number(e.target.value) || null; loadTicket(); };
   $('#btn-reload').onclick = async () => { await fillTabSelect(); loadTicket(); };
   $('#btn-run').onclick = async () => {

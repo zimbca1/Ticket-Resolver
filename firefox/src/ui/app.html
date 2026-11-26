@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ticket Resolver</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="app">
+  <div class="app-shell">
+    <nav>
+      <h1>Ticket Resolver</h1>
+      <a href="#analise" data-view="analise">Análise</a>
+      <a href="#presets" data-view="presets">Presets</a>
+      <a href="#config" data-view="config">Configurações</a>
+      <a href="#historico" data-view="historico">Histórico</a>
+    </nav>
+
+    <main>
+      <!-- Análise -->
+      <section class="view" id="view-analise">
+        <div class="row">
+          <select id="tab-select" class="grow"></select>
+          <button id="btn-reload">Ler novamente</button>
+        </div>
+        <div id="a-perm" class="card row between hidden">
+          <span>A extensão precisa de acesso ao Movidesk, às imagens dos tickets e à API do Gemini.</span>
+          <button class="primary" id="btn-perm">Permitir acesso</button>
+        </div>
+        <div id="a-empty" class="muted hidden"></div>
+
+        <div class="split" id="a-body">
+          <div class="stack">
+            <div class="card stack">
+              <div>
+                <h2 id="a-title"></h2>
+                <div class="muted small" id="a-stats"></div>
+              </div>
+              <dl class="fields" id="a-fields"></dl>
+            </div>
+            <div class="card stack">
+              <h3>Ações</h3>
+              <div class="actions-list" id="a-actions"></div>
+            </div>
+            <div class="card stack" id="a-images-card">
+              <h3>Imagens</h3>
+              <div class="thumbs" id="a-images"></div>
+            </div>
+            <details class="card">
+              <summary>JSON enviado</summary>
+              <pre class="payload" id="a-payload"></pre>
+            </details>
+          </div>
+
+          <div class="stack">
+            <div class="card stack">
+              <h3>Preset</h3>
+              <div class="presets" id="a-presets"></div>
+              <button class="primary" id="btn-run">Executar</button>
+              <div class="row small muted hidden" id="a-status"><span class="spinner"></span><span id="a-status-text"></span></div>
+              <div class="small error hidden" id="a-error"></div>
+            </div>
+            <div class="card stack hidden" id="a-result-card">
+              <div class="row between">
+                <h3>Resultado</h3>
+                <span class="muted small" id="a-usage"></span>
+              </div>
+              <textarea class="result" id="a-result" spellcheck="false"></textarea>
+              <div class="muted small hidden" id="a-skipped"></div>
+              <div class="row end">
+                <button id="btn-copy">Copiar</button>
+                <button class="primary" id="btn-insert">Inserir no chamado</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Presets -->
+      <section class="view" id="view-presets">
+        <div class="row between">
+          <h2>Presets</h2>
+          <div class="row">
+            <button id="p-import">Importar</button>
+            <button id="p-export">Exportar</button>
+            <button id="p-reset">Restaurar padrão</button>
+          </div>
+        </div>
+        <div class="sidebar-split">
+          <div class="stack">
+            <div class="list" id="p-list"></div>
+            <button id="p-new">Novo preset</button>
+          </div>
+          <div class="card stack" id="p-editor">
+            <label class="field"><span>Nome</span><input type="text" id="p-name"></label>
+            <div class="row">
+              <label class="field grow"><span>Tipo de ação ao inserir</span>
+                <select id="p-action">
+                  <option value="internal">Ação interna</option>
+                  <option value="public">Ação pública</option>
+                  <option value="none">Não alterar</option>
+                </select>
+              </label>
+              <label class="check" style="margin-top: 18px"><input type="checkbox" id="p-images"> Enviar imagens</label>
+            </div>
+            <label class="field"><span>Instrução</span><textarea id="p-prompt" rows="22"></textarea></label>
+            <div class="small muted" id="p-vars"></div>
+            <div class="row between">
+              <div class="row">
+                <button class="danger" id="p-delete">Excluir</button>
+                <button id="p-duplicate">Duplicar</button>
+              </div>
+              <div class="row">
+                <span class="small muted" id="p-saved"></span>
+                <button class="primary" id="p-save">Salvar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <input type="file" id="p-file" accept="application/json" class="hidden">
+      </section>
+
+      <!-- Configurações -->
+      <section class="view" id="view-config">
+        <h2>Configurações</h2>
+        <div class="card stack" style="max-width: 760px">
+          <label class="field"><span>Chave da API do Gemini</span><input type="password" id="c-key" autocomplete="off"></label>
+          <div class="row">
+            <label class="field grow"><span>Modelo</span><input type="text" id="c-model" list="c-models"></label>
+            <button id="c-load-models" style="margin-top: 18px">Carregar modelos</button>
+          </div>
+          <datalist id="c-models"></datalist>
+          <div class="row">
+            <label class="field grow"><span>Lado máximo da imagem (px)</span><input type="number" id="c-side" min="256" max="3072" step="64"></label>
+            <label class="field grow"><span>Qualidade JPEG (0,1 a 1)</span><input type="number" id="c-quality" min="0.1" max="1" step="0.05"></label>
+            <label class="field grow"><span>Máximo de imagens</span><input type="number" id="c-max" min="0" max="50"></label>
+          </div>
+          <div class="row">
+            <label class="field grow"><span>Resolução das imagens no modelo</span>
+              <select id="c-media">
+                <option value="">Padrão do modelo</option>
+                <option value="MEDIA_RESOLUTION_LOW">Baixa (menos tokens)</option>
+                <option value="MEDIA_RESOLUTION_MEDIUM">Média</option>
+                <option value="MEDIA_RESOLUTION_HIGH">Alta</option>
+              </select>
+            </label>
+            <label class="field grow"><span>Orçamento de raciocínio (-1 = automático, 0 = desligado)</span><input type="number" id="c-thinking" min="-1" step="128"></label>
+            <label class="field grow"><span>Temperatura</span><input type="number" id="c-temp" min="0" max="2" step="0.1"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="c-signature"> Remover assinaturas das mensagens antes de enviar</label>
+          <label class="field">
+            <span>Diretriz da equipe. Vai como instrução de sistema em todas as chamadas e fica salva só neste navegador.</span>
+            <textarea id="c-guideline" rows="14"></textarea>
+          </label>
+          <div class="row end">
+            <span class="small muted" id="c-saved"></span>
+            <button class="primary" id="c-save">Salvar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Histórico -->
+      <section class="view" id="view-historico">
+        <div class="row between">
+          <h2>Histórico</h2>
+          <button class="danger" id="h-clear">Limpar</button>
+        </div>
+        <div id="h-list"></div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

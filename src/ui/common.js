@@ -1,3 +1,4 @@
+import { ext as chrome } from '../lib/ext.js';
 // Funções compartilhadas entre o popup e a página completa.
 
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -21,6 +22,12 @@ export function h(tag, attrs = {}, ...children) {
 }
 
 export const send = (msg) => chrome.runtime.sendMessage(msg);
+
+// No Firefox o acesso aos sites pode não vir concedido na instalação.
+const HOSTS = chrome.runtime.getManifest().host_permissions || [];
+export const hasHosts = () => chrome.permissions.contains({ origins: HOSTS });
+// Precisa ser chamada direto no clique, sem await antes.
+export const requestHosts = () => chrome.permissions.request({ origins: HOSTS });
 
 export const isMovidesk = (url) => /^https:\/\/[^/]+\.movidesk\.com\//.test(url || '');
 

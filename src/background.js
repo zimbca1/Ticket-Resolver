@@ -1,3 +1,4 @@
+import { ext as chrome } from './lib/ext.js';
 import { getSettings, getPresets, addHistory, applyVariables, BASE_INSTRUCTION } from './lib/store.js';
 import { buildPayload, loadImage, generate, listModels } from './lib/gemini.js';
 

@@ -6,10 +6,29 @@ Não usa a API do Movidesk: tudo sai do DOM da aba do ticket.
 
 ## Instalação
 
+### Chrome (e Edge)
+
 1. Baixe ou clone este repositório.
-2. No Chrome, abra `chrome://extensions` e ative o **Modo do desenvolvedor**.
-3. Clique em **Carregar sem compactação** e selecione a pasta do repositório.
+2. Abra `chrome://extensions` e ative o **Modo do desenvolvedor**.
+3. Clique em **Carregar sem compactação** e selecione a pasta raiz do repositório.
 4. Clique no ícone da extensão, depois na engrenagem, e informe a chave da API do Gemini (gerada em https://aistudio.google.com/apikey).
+
+### Firefox (128 ou mais recente)
+
+1. Abra `about:debugging#/runtime/this-firefox`.
+2. Clique em **Carregar extensão temporária** e selecione o arquivo `firefox/manifest.json`.
+3. Se o popup pedir, clique em **Permitir acesso**: no Firefox, o acesso ao Movidesk e ao Gemini pode não vir liberado na instalação.
+4. Informe a chave da API do Gemini na engrenagem.
+
+Uma extensão temporária some quando o Firefox fecha. Para mantê-la instalada, é preciso assinar o pacote pelo addons.mozilla.org (pode ser como "não listada", só para uso próprio).
+
+### Versões Chrome e Firefox
+
+O código é o mesmo. A pasta `firefox/` tem um manifesto próprio e uma cópia de `src/` e `icons/`. Depois de mudar qualquer coisa em `src/`, rode:
+
+```powershell
+.\scripts\sync-firefox.ps1
+```
 
 ## Uso
 
@@ -47,7 +66,10 @@ A **diretriz da equipe** (Configurações) é enviada como instrução de sistem
 ## Estrutura
 
 ```
-manifest.json
+manifest.json            manifesto do Chrome
+firefox/manifest.json    manifesto do Firefox (o resto da pasta é cópia gerada)
+scripts/sync-firefox.ps1 copia src/ e icons/ para firefox/
+src/lib/ext.js           usa browser.* no Firefox e chrome.* no Chrome
 src/background.js        orquestra extração, imagens e chamada ao Gemini
 src/content/movidesk.js  lê o ticket da página e insere o texto no editor
 src/lib/gemini.js        payload compacto, imagens em base64, chamada à API

@@ -1,3 +1,4 @@
+import { ext as chrome } from './ext.js';
 // Configurações, presets e histórico ficam em chrome.storage.local (só nesta máquina).
 
 export const DEFAULT_SETTINGS = {

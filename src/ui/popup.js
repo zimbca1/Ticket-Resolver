@@ -1,4 +1,5 @@
-import { $, h, send, isMovidesk, getJob, watchJob, openFull, flash, usageLine } from './common.js';
+import { ext as chrome } from '../lib/ext.js';
+import { $, h, send, isMovidesk, getJob, watchJob, openFull, flash, usageLine, hasHosts, requestHosts } from './common.js';
 import { getSettings, getPresets } from '../lib/store.js';
 import { toHtml, estimateTokens } from '../lib/format.js';
 
@@ -43,6 +44,11 @@ async function init() {
   $('#btn-settings').onclick = () => openFull(null, '#config');
   $('#link-key').onclick = (e) => { e.preventDefault(); openFull(null, '#config'); };
 
+  if (!(await hasHosts())) {
+    show($('#no-perm'));
+    $('#btn-perm').onclick = () => requestHosts().then((ok) => { if (ok) location.reload(); });
+    return;
+  }
   if (!tab || !isMovidesk(tab.url)) { show($('#no-ticket')); return; }
   show($('#no-key'), !settings.apiKey);
 
