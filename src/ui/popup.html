@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Ticket Resolver</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="popup">
+  <header class="row between">
+    <h1>Ticket Resolver</h1>
+    <div class="row">
+      <button class="icon ghost" id="btn-settings" title="Configurações">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+      <button class="icon ghost" id="btn-full" title="Abrir em guia">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      </button>
+    </div>
+  </header>
+  <main>
+    <div id="no-ticket" class="muted hidden">Abra um ticket do Movidesk nesta aba.</div>
+    <div id="no-key" class="card small hidden">
+      Falta a chave da API do Gemini. <a href="#" id="link-key">Configurar</a>
+    </div>
+
+    <section id="ticket" class="hidden">
+      <div class="ellipsis"><strong id="t-number"></strong> <span id="t-subject"></span></div>
+      <div class="muted small" id="t-stats"></div>
+    </section>
+
+    <section id="run-area" class="stack hidden">
+      <div class="presets" id="presets"></div>
+      <div class="row">
+        <button class="primary grow" id="btn-run">Executar</button>
+      </div>
+      <div class="row small muted hidden" id="status"><span class="spinner"></span><span id="status-text"></span></div>
+      <div class="small error hidden" id="error"></div>
+    </section>
+
+    <section id="result-area" class="stack hidden">
+      <textarea class="result" id="result" spellcheck="false"></textarea>
+      <div class="row between">
+        <span class="muted small" id="usage"></span>
+        <div class="row">
+          <button id="btn-copy">Copiar</button>
+          <button class="primary" id="btn-insert">Inserir no chamado</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

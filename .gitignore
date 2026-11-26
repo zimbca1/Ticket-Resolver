@@ -1,0 +1,7 @@
+# Páginas salvas de tickets e documentos internos não vão para o repositório
+samples/
+*.pdf
+*.txt
+*.zip
+.DS_Store
+Thumbs.db
