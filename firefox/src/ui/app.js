@@ -1,5 +1,5 @@
 import { ext as chrome } from '../lib/ext.js';
-import { $, $$, h, send, movideskTabs, getJob, watchJob, flash, usageLine, hasHosts, requestHosts } from './common.js';
+import { $, $$, h, send, movideskTabs, trackJob, stepText, flash, usageLine, hasHosts, requestHosts } from './common.js';
 import {
   getSettings, saveSettings, getPresets, savePresets, getHistory, clearHistory, newId, DEFAULT_PRESETS, PRESET_VARIABLES
 } from '../lib/store.js';
@@ -25,7 +25,7 @@ let tabId = Number(params.get('tab')) || null;
 let presets = [];
 let selected = null;
 let job = null;
-let unwatch = null;
+let tracker = null;
 
 function renderRunPresets() {
   $('#a-presets').replaceChildren(...presets.map((p) => h('button', {
@@ -38,7 +38,7 @@ function renderRunPresets() {
 function renderJob() {
   const running = job?.status === 'running';
   show($('#a-status'), running);
-  $('#a-status-text').textContent = running ? job.step || 'Processando' : '';
+  $('#a-status-text').textContent = stepText(job);
   $('#btn-run').disabled = running || !tabId;
   show($('#a-error'), job?.status === 'error');
   $('#a-error').textContent = job?.error || '';
@@ -108,10 +108,10 @@ async function loadTicket() {
 
   $('#a-payload').textContent = payload;
 
-  unwatch?.();
-  job = await getJob(tabId);
+  tracker?.stop();
+  tracker = trackJob(tabId, (j) => { job = j; renderJob(); });
+  job = await tracker.ready;
   renderJob();
-  unwatch = watchJob(tabId, (j) => { job = j; renderJob(); });
 }
 
 function initAnalysis() {
@@ -120,8 +120,7 @@ function initAnalysis() {
   $('#btn-reload').onclick = async () => { await fillTabSelect(); loadTicket(); };
   $('#btn-run').onclick = async () => {
     if (!tabId || !selected) return;
-    job = { status: 'running', step: 'Iniciando' };
-    renderJob();
+    tracker?.setLocal({ status: 'running', step: 'Iniciando', presetId: selected, startedAt: Date.now() });
     await send({ type: 'tr:run', tabId, presetId: selected });
   };
   $('#btn-copy').onclick = async () => {
@@ -243,6 +242,7 @@ async function initConfig() {
   $('#c-media').value = s.mediaResolution;
   $('#c-thinking').value = s.thinkingBudget;
   $('#c-temp').value = s.temperature;
+  $('#c-timeout').value = s.timeoutSec;
   $('#c-signature').checked = s.stripSignatures;
   $('#c-guideline').value = s.guideline;
 
@@ -256,6 +256,7 @@ async function initConfig() {
       mediaResolution: $('#c-media').value,
       thinkingBudget: Number($('#c-thinking').value),
       temperature: Number($('#c-temp').value) || 0,
+      timeoutSec: Math.min(600, Math.max(30, Number($('#c-timeout').value) || 180)),
       stripSignatures: $('#c-signature').checked,
       guideline: $('#c-guideline').value
     });

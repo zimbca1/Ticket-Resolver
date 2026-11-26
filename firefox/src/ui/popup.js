@@ -1,5 +1,5 @@
 import { ext as chrome } from '../lib/ext.js';
-import { $, h, send, isMovidesk, getJob, watchJob, openFull, flash, usageLine, hasHosts, requestHosts } from './common.js';
+import { $, h, send, isMovidesk, trackJob, stepText, openFull, flash, usageLine, hasHosts, requestHosts } from './common.js';
 import { getSettings, getPresets } from '../lib/store.js';
 import { toHtml, estimateTokens } from '../lib/format.js';
 
@@ -22,7 +22,7 @@ function renderPresets() {
 function renderJob() {
   const running = job?.status === 'running';
   show($('#status'), running);
-  $('#status-text').textContent = running ? job.step || 'Processando' : '';
+  $('#status-text').textContent = stepText(job);
   $('#btn-run').disabled = running;
   show($('#error'), job?.status === 'error');
   $('#error').textContent = job?.error || '';
@@ -68,15 +68,14 @@ async function init() {
   show($('#run-area'));
   renderPresets();
 
-  job = await getJob(tab.id);
+  const tracker = trackJob(tab.id, (j) => { job = j; renderJob(); });
+  job = await tracker.ready;
   if (job?.presetId && presets.some((p) => p.id === job.presetId)) { selected = job.presetId; renderPresets(); }
   renderJob();
-  watchJob(tab.id, (j) => { job = j; renderJob(); });
 
   $('#btn-run').onclick = async () => {
     if (!selected) return;
-    job = { status: 'running', step: 'Iniciando' };
-    renderJob();
+    tracker.setLocal({ status: 'running', step: 'Iniciando', presetId: selected, startedAt: Date.now() });
     await send({ type: 'tr:run', tabId: tab.id, presetId: selected });
   };
 

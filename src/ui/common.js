@@ -52,6 +52,58 @@ export function watchJob(tabId, cb) {
   return () => chrome.storage.onChanged.removeListener(fn);
 }
 
+const STALE_MS = 25000;
+const INTERRUPTED = 'A execução foi interrompida antes de terminar (o navegador encerrou o processo da extensão). Clique em Executar para tentar de novo.';
+
+// Acompanha a execução de uma aba: status, tempo decorrido e execução que morreu no meio.
+export function trackJob(tabId, cb) {
+  const jk = jobKey(tabId);
+  const bk = `beat:${tabId}`;
+  let job = null;
+  let beat = 0;
+
+  const check = async () => {
+    if (job?.status !== 'running') return;
+    const last = Math.max(beat || 0, job.startedAt || 0);
+    if (Date.now() - last > STALE_MS) {
+      job = { ...job, status: 'error', step: '', error: INTERRUPTED };
+      await chrome.storage.session.set({ [jk]: job });
+    }
+  };
+
+  const onChange = (changes, area) => {
+    if (area !== 'session') return;
+    if (changes[jk]) job = changes[jk].newValue || null;
+    if (changes[bk]) beat = changes[bk].newValue || 0;
+    if (changes[jk]) cb(job);
+  };
+  chrome.storage.onChanged.addListener(onChange);
+
+  const timer = setInterval(async () => {
+    await check();
+    if (job?.status === 'running' || job?.status === 'error') cb(job);
+  }, 1000);
+
+  const ready = chrome.storage.session.get([jk, bk]).then(async (r) => {
+    job = r[jk] || null;
+    beat = r[bk] || 0;
+    await check();
+    return job;
+  });
+
+  return {
+    ready,
+    setLocal(j) { job = j; beat = Date.now(); cb(job); },
+    stop() { clearInterval(timer); chrome.storage.onChanged.removeListener(onChange); }
+  };
+}
+
+export function stepText(job) {
+  if (job?.status !== 'running') return '';
+  const secs = job.startedAt ? Math.max(0, Math.round((Date.now() - job.startedAt) / 1000)) : 0;
+  return `${job.step || 'Processando'} · ${secs} s`;
+}
+
 export function openFull(tabId, hash = '') {
   const url = chrome.runtime.getURL(`src/ui/app.html${tabId ? `?tab=${tabId}` : ''}${hash}`);
   return chrome.tabs.create({ url });

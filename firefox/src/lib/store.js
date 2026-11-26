@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS = {
   mediaResolution: '',
   thinkingBudget: -1,
   temperature: 0.2,
+  timeoutSec: 180,
   stripSignatures: true,
   guideline: ''
 };

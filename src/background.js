@@ -3,6 +3,7 @@ import { getSettings, getPresets, addHistory, applyVariables, BASE_INSTRUCTION }
 import { buildPayload, loadImage, generate, listModels } from './lib/gemini.js';
 
 const jobKey = (tabId) => `job:${tabId}`;
+const beatKey = (tabId) => `beat:${tabId}`;
 
 async function setJob(tabId, patch) {
   const key = jobKey(tabId);
@@ -33,9 +34,18 @@ async function run(tabId, presetId) {
   const preset = presets.find((p) => p.id === presetId);
   if (!preset) throw new Error('Preset não encontrado.');
 
+  const startedAt = Date.now();
   await chrome.storage.session.set({
-    [jobKey(tabId)]: { status: 'running', step: 'Lendo o ticket', presetId, presetName: preset.name, startedAt: Date.now() }
+    [jobKey(tabId)]: { status: 'running', step: 'Lendo o ticket', presetId, presetName: preset.name, startedAt },
+    [beatKey(tabId)]: startedAt
   });
+
+  // O Firefox encerra a página de fundo após ~30 s sem chamadas à API de extensão,
+  // mesmo com um fetch em andamento. Gravar o batimento a cada 5 s mantém ela viva
+  // e permite à interface perceber se a execução morreu.
+  const beat = setInterval(() => {
+    chrome.storage.session.set({ [beatKey(tabId)]: Date.now() }).catch(() => {});
+  }, 5000);
 
   try {
     const data = await extract(tabId);
@@ -91,6 +101,8 @@ async function run(tabId, presetId) {
   } catch (e) {
     await setJob(tabId, { status: 'error', step: '', error: e.message });
     throw e;
+  } finally {
+    clearInterval(beat);
   }
 }
 

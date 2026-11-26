@@ -74,12 +74,25 @@ export async function generate({ settings, preset, payload, images }) {
     generationConfig
   };
 
-  const res = await fetch(`${API}/models/${encodeURIComponent(settings.model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.apiKey },
-    body: JSON.stringify(body)
-  });
-  const json = await res.json().catch(() => ({}));
+  const timeoutSec = Number(settings.timeoutSec) || 180;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutSec * 1000);
+  let res;
+  let json;
+  try {
+    res = await fetch(`${API}/models/${encodeURIComponent(settings.model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.apiKey },
+      body: JSON.stringify(body),
+      signal: ctrl.signal
+    });
+    json = await res.json().catch(() => ({}));
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error(`O Gemini não respondeu em ${timeoutSec} s. Tente de novo, reduza as imagens ou o orçamento de raciocínio.`);
+    throw new Error(`Falha de rede ao chamar o Gemini: ${e.message}`);
+  } finally {
+    clearTimeout(timer);
+  }
   if (!res.ok) throw new Error(json?.error?.message || `Gemini respondeu HTTP ${res.status}`);
 
   const cand = json.candidates?.[0];
