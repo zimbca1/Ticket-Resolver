@@ -14,7 +14,9 @@ export const DEFAULT_SETTINGS = {
   retries: 2,
   fallbackModels: '',
   stripSignatures: true,
-  guideline: ''
+  guideline: '',
+  claudeUrl: 'https://claude.ai/new',
+  claudeSheetHeight: 2400
 };
 
 export const BASE_INSTRUCTION = [

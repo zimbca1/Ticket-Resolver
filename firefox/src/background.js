@@ -1,6 +1,7 @@
 import { ext as chrome } from './lib/ext.js';
 import { getSettings, getPresets, addHistory, applyVariables, BASE_INSTRUCTION } from './lib/store.js';
 import { buildPayload, loadImage, generateWithRetry, listModels } from './lib/gemini.js';
+import { buildClaudeText, buildSheets } from './lib/claude.js';
 
 const jobKey = (tabId) => `job:${tabId}`;
 const beatKey = (tabId) => `beat:${tabId}`;
@@ -114,6 +115,57 @@ async function run(tabId, presetId) {
   }
 }
 
+const CLAUDE_KEY = 'claude:sheets';
+
+async function setClaude(patch) {
+  const cur = (await chrome.storage.session.get(CLAUDE_KEY))[CLAUDE_KEY] || {};
+  await chrome.storage.session.set({ [CLAUDE_KEY]: { ...cur, ...patch, updatedAt: Date.now() } });
+}
+
+// Monta o texto na hora (a interface copia e abre o claude.ai) e deixa os prints
+// sendo agrupados em segundo plano para o segundo Ctrl+V.
+async function prepareClaude(tabId, presetId) {
+  const settings = await getSettings();
+  const preset = (await getPresets()).find((p) => p.id === presetId);
+  if (!preset) throw new Error('Preset não encontrado.');
+  const data = await extract(tabId);
+  const payload = buildPayload(data);
+  const list = preset.images === false ? [] : data.imagens.slice(0, Number(settings.maxImages) || 0);
+  const text = buildClaudeText({
+    baseInstruction: BASE_INSTRUCTION,
+    prompt: applyVariables(preset.prompt, { ticket: data.ticket.numero }),
+    payload,
+    imageIds: list.map((i) => i.id)
+  });
+
+  const id = Date.now();
+  await chrome.storage.session.set({
+    [CLAUDE_KEY]: {
+      id, tabId, ticket: data.ticket.numero, presetName: preset.name, actionType: preset.actionType,
+      status: list.length ? 'building' : 'none', step: '', parts: [], copied: -1, skipped: [],
+      createdAt: id, updatedAt: id
+    }
+  });
+
+  if (list.length) {
+    (async () => {
+      try {
+        const r = await buildSheets(list, {
+          maxWidth: Number(settings.maxImageSide) || 1280,
+          maxHeight: Number(settings.claudeSheetHeight) || 2400,
+          onProgress: (step) => setClaude({ step })
+        });
+        const cur = (await chrome.storage.session.get(CLAUDE_KEY))[CLAUDE_KEY];
+        if (cur?.id !== id) return;
+        await setClaude({ status: r.parts.length ? 'ready' : 'error', step: '', parts: r.parts, skipped: r.skipped, error: r.parts.length ? '' : 'Nenhum print pôde ser baixado.' });
+      } catch (e) {
+        await setClaude({ status: 'error', step: '', error: e.message });
+      }
+    })();
+  }
+  return { text, images: list.length, url: settings.claudeUrl };
+}
+
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   const handle = async () => {
     switch (msg?.type) {
@@ -124,6 +176,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       case 'tr:run':
         run(msg.tabId, msg.presetId).catch(() => {});
         return { ok: true };
+      case 'tr:claude':
+        return { ok: true, ...(await prepareClaude(msg.tabId, msg.presetId)) };
       case 'tr:insert':
         return sendToTab(msg.tabId, { type: 'tr:insert', html: msg.html, actionType: msg.actionType });
       case 'tr:models':

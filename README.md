@@ -37,6 +37,17 @@ O código é o mesmo. A pasta `firefox/` tem um manifesto próprio e uma cópia 
 - **Inserir no chamado** coloca o texto no editor de ação do ticket (interna ou pública, conforme o preset). O envio continua sendo feito por você, no botão do próprio Movidesk.
 - O botão de expandir abre a página completa em outra guia, com: dados extraídos do ticket, o JSON exato que será enviado, edição de presets, configurações e histórico.
 
+## Usar com o Claude (claude.ai, sem API)
+
+A extensão não digita nem envia nada no claude.ai. Ela só prepara o conteúdo e coloca na área de transferência; colar e enviar fica com você.
+
+1. No popup, escolha o preset e clique em **Enviar para o Claude**. O texto (regras, preset e JSON do ticket) é copiado e o claude.ai abre em uma guia nova.
+2. Na guia do Claude, **Ctrl+V** para colar o texto.
+3. Abra o popup de novo (ícone ou **Alt+Shift+Y**). Ele copia sozinho a imagem com os prints agrupados, cada um com a etiqueta `img:N`. Clique no campo do Claude, **Ctrl+V** e **Enter**. Se o ticket tiver muitos prints, eles vêm em mais de uma imagem: o popup mostra "Imagem 1/2" e o botão da próxima.
+4. Copie a resposta do Claude, volte à aba do ticket, abra o popup, cole no campo **Cole aqui a resposta do Claude** e clique em **Inserir no chamado**.
+
+Para não repetir as regras a cada conversa, crie um Projeto no claude.ai, cole nele o texto de **Copiar instruções do projeto** (Configurações) e coloque o link do Projeto no campo **Endereço aberto em "Enviar para o Claude"**. O atalho pode ser trocado em `chrome://extensions/shortcuts` ou, no Firefox, em Gerenciar extensões > engrenagem > Gerenciar atalhos.
+
 ## Como o envio economiza tokens
 
 - O HTML das ações vira texto puro, sem estilos, sem linhas vazias e sem assinatura de e-mail.
@@ -73,6 +84,7 @@ src/lib/ext.js           usa browser.* no Firefox e chrome.* no Chrome
 src/background.js        orquestra extração, imagens e chamada ao Gemini
 src/content/movidesk.js  lê o ticket da página e insere o texto no editor
 src/lib/gemini.js        payload compacto, imagens em base64, chamada à API
+src/lib/claude.js        texto e folhas de prints para colar no claude.ai
 src/lib/store.js         configurações, presets padrão e histórico
 src/lib/format.js        markdown simples para HTML e estimativa de tokens
 src/ui/                  popup e página completa

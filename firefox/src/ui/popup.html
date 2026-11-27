@@ -18,13 +18,14 @@
     </div>
   </header>
   <main>
+    <section id="claude" class="card stack hidden"></section>
     <div id="no-perm" class="card stack small hidden">
       <span>A extensão precisa de acesso ao Movidesk, às imagens dos tickets e à API do Gemini.</span>
       <button class="primary" id="btn-perm">Permitir acesso</button>
     </div>
     <div id="no-ticket" class="muted hidden">Abra um ticket do Movidesk nesta aba.</div>
     <div id="no-key" class="card small hidden">
-      Falta a chave da API do Gemini. <a href="#" id="link-key">Configurar</a>
+      Executar usa a API do Gemini, que está sem chave. <a href="#" id="link-key">Configurar</a>
     </div>
 
     <section id="ticket" class="hidden">
@@ -35,6 +36,7 @@
     <section id="run-area" class="stack hidden">
       <div class="presets" id="presets"></div>
       <div class="row">
+        <button class="grow" id="btn-claude" title="Copia o ticket e abre o claude.ai">Enviar para o Claude</button>
         <button class="primary grow" id="btn-run">Executar</button>
       </div>
       <div class="row small muted hidden" id="status"><span class="spinner"></span><span id="status-text"></span></div>

@@ -1,5 +1,5 @@
 import { ext as chrome } from '../lib/ext.js';
-import { $, h, send, isMovidesk, trackJob, stepText, openFull, flash, usageLine, hasHosts, requestHosts } from './common.js';
+import { $, h, send, isMovidesk, trackJob, stepText, openFull, flash, usageLine, hasHosts, requestHosts, startClaude, openClaude, claudePanel } from './common.js';
 import { getSettings, getPresets } from '../lib/store.js';
 import { toHtml, estimateTokens } from '../lib/format.js';
 
@@ -44,6 +44,13 @@ async function init() {
   $('#btn-settings').onclick = () => openFull(null, '#config');
   $('#link-key').onclick = (e) => { e.preventDefault(); openFull(null, '#config'); };
 
+  const onTicket = tab && isMovidesk(tab.url);
+  claudePanel($('#claude'), {
+    autoCopy: true,
+    tabId: onTicket ? tab.id : null,
+    insert: (text, actionType) => send({ type: 'tr:insert', tabId: tab.id, html: toHtml(text), actionType })
+  });
+
   if (!(await hasHosts())) {
     show($('#no-perm'));
     $('#btn-perm').onclick = () => requestHosts().then((ok) => { if (ok) location.reload(); });
@@ -77,6 +84,22 @@ async function init() {
     if (!selected) return;
     tracker.setLocal({ status: 'running', step: 'Iniciando', presetId: selected, startedAt: Date.now() });
     await send({ type: 'tr:run', tabId: tab.id, presetId: selected });
+  };
+
+  $('#btn-claude').onclick = async () => {
+    if (!selected) return;
+    const btn = $('#btn-claude');
+    btn.disabled = true;
+    show($('#error'), false);
+    try {
+      const r = await startClaude(tab.id, selected);
+      await openClaude(r.url);
+    } catch (e) {
+      $('#error').textContent = e.message;
+      show($('#error'));
+    } finally {
+      btn.disabled = false;
+    }
   };
 
   $('#btn-copy').onclick = async () => {

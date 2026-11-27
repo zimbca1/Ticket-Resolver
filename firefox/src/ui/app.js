@@ -1,7 +1,7 @@
 import { ext as chrome } from '../lib/ext.js';
-import { $, $$, h, send, movideskTabs, trackJob, stepText, flash, usageLine, hasHosts, requestHosts } from './common.js';
+import { $, $$, h, send, movideskTabs, trackJob, stepText, flash, usageLine, hasHosts, requestHosts, startClaude, openClaude, claudePanel } from './common.js';
 import {
-  getSettings, saveSettings, getPresets, savePresets, getHistory, clearHistory, newId, DEFAULT_PRESETS, PRESET_VARIABLES
+  getSettings, saveSettings, getPresets, savePresets, getHistory, clearHistory, newId, DEFAULT_PRESETS, PRESET_VARIABLES, BASE_INSTRUCTION
 } from '../lib/store.js';
 import { toHtml, estimateTokens } from '../lib/format.js';
 
@@ -26,6 +26,7 @@ let presets = [];
 let selected = null;
 let job = null;
 let tracker = null;
+let panel = null;
 
 function renderRunPresets() {
   $('#a-presets').replaceChildren(...presets.map((p) => h('button', {
@@ -40,6 +41,7 @@ function renderJob() {
   show($('#a-status'), running);
   $('#a-status-text').textContent = stepText(job);
   $('#btn-run').disabled = running || !tabId;
+  $('#btn-claude').disabled = !tabId;
   show($('#a-error'), job?.status === 'error');
   $('#a-error').textContent = job?.error || '';
   const done = job?.status === 'done';
@@ -108,6 +110,12 @@ async function loadTicket() {
 
   $('#a-payload').textContent = payload;
 
+  panel?.stop();
+  panel = claudePanel($('#a-claude'), {
+    tabId,
+    insert: (text, actionType) => send({ type: 'tr:insert', tabId, html: toHtml(text), actionType })
+  });
+
   tracker?.stop();
   tracker = trackJob(tabId, (j) => { job = j; renderJob(); });
   job = await tracker.ready;
@@ -122,6 +130,21 @@ function initAnalysis() {
     if (!tabId || !selected) return;
     tracker?.setLocal({ status: 'running', step: 'Iniciando', presetId: selected, startedAt: Date.now() });
     await send({ type: 'tr:run', tabId, presetId: selected });
+  };
+  $('#btn-claude').onclick = async () => {
+    if (!tabId || !selected) return;
+    const btn = $('#btn-claude');
+    btn.disabled = true;
+    show($('#a-error'), false);
+    try {
+      const r = await startClaude(tabId, selected);
+      await openClaude(r.url);
+    } catch (e) {
+      $('#a-error').textContent = e.message;
+      show($('#a-error'));
+    } finally {
+      btn.disabled = false;
+    }
   };
   $('#btn-copy').onclick = async () => {
     await navigator.clipboard.writeText($('#a-result').value);
@@ -247,6 +270,14 @@ async function initConfig() {
   $('#c-retries').value = s.retries;
   $('#c-signature').checked = s.stripSignatures;
   $('#c-guideline').value = s.guideline;
+  $('#c-claude-url').value = s.claudeUrl;
+  $('#c-sheet').value = s.claudeSheetHeight;
+
+  $('#c-copy-project').onclick = async () => {
+    const text = [BASE_INSTRUCTION, $('#c-guideline').value.trim()].filter(Boolean).join('\n\n');
+    await navigator.clipboard.writeText(text);
+    flash($('#c-copy-project'), 'Copiado');
+  };
 
   $('#c-save').onclick = async () => {
     await saveSettings({
@@ -262,7 +293,9 @@ async function initConfig() {
       fallbackModels: $('#c-fallback').value.split(/[\s,;]+/).filter(Boolean).join(', '),
       retries: Math.min(5, Math.max(0, Math.round(Number($('#c-retries').value) || 0))),
       stripSignatures: $('#c-signature').checked,
-      guideline: $('#c-guideline').value
+      guideline: $('#c-guideline').value,
+      claudeUrl: /^https:\/\/claude\.ai\//.test($('#c-claude-url').value.trim()) ? $('#c-claude-url').value.trim() : 'https://claude.ai/new',
+      claudeSheetHeight: Math.min(8000, Math.max(800, Number($('#c-sheet').value) || 2400))
     });
     $('#c-saved').textContent = 'Salvo';
     setTimeout(() => { $('#c-saved').textContent = ''; }, 1600);

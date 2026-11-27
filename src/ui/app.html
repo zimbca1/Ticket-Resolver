@@ -56,10 +56,14 @@
             <div class="card stack">
               <h3>Preset</h3>
               <div class="presets" id="a-presets"></div>
-              <button class="primary" id="btn-run">Executar</button>
+              <div class="row">
+                <button class="grow" id="btn-claude" title="Copia o ticket e abre o claude.ai">Enviar para o Claude</button>
+                <button class="primary grow" id="btn-run">Executar</button>
+              </div>
               <div class="row small muted hidden" id="a-status"><span class="spinner"></span><span id="a-status-text"></span></div>
               <div class="small error hidden" id="a-error"></div>
             </div>
+            <div class="card stack hidden" id="a-claude"></div>
             <div class="card stack hidden" id="a-result-card">
               <div class="row between">
                 <h3>Resultado</h3>
@@ -153,6 +157,16 @@
             <label class="field grow"><span>Temperatura</span><input type="number" id="c-temp" min="0" max="2" step="0.1"></label>
             <label class="field grow"><span>Tempo limite (s)</span><input type="number" id="c-timeout" min="30" max="600" step="10"></label>
           </div>
+          <h3>Claude (claude.ai)</h3>
+          <div class="row">
+            <label class="field grow"><span>Endereço aberto em "Enviar para o Claude". Use o link de um Projeto para já cair nele.</span><input type="url" id="c-claude-url" placeholder="https://claude.ai/project/..."></label>
+            <label class="field" style="width: 200px"><span>Altura máxima de cada imagem de prints (px)</span><input type="number" id="c-sheet" min="800" max="8000" step="100"></label>
+          </div>
+          <div class="row between">
+            <span class="small muted">Instruções para colar no Projeto do Claude: regras base e a diretriz da equipe abaixo.</span>
+            <button id="c-copy-project">Copiar instruções do projeto</button>
+          </div>
+          <h3>Geral</h3>
           <label class="check"><input type="checkbox" id="c-signature"> Remover assinaturas das mensagens antes de enviar</label>
           <label class="field">
             <span>Diretriz da equipe. Vai como instrução de sistema em todas as chamadas e fica salva só neste navegador.</span>
