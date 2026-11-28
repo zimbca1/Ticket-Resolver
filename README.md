@@ -65,7 +65,9 @@ Cada preset tem nome, instrução, tipo de ação ao inserir e a opção de envi
 
 Presets que vêm com a extensão:
 
-- **Checklist de análise** (ação interna): Cliente (empresa e CNPJ só com números), Responsável (contato e telefone), Descrição do problema e Análise, com dados relevantes, evidências por ação e uma lista do que verificar.
+- **Checklist de análise** (ação interna): trâmite curto com Cliente (empresa e CNPJ só com números), Responsável (contato e telefone), Descrição do problema em uma linha e Análise com o relato, os dados de exemplo e o que já foi verificado. Só os prints ligados ao problema, cada um logo após a frase que ele comprova.
+
+Ao inserir no chamado, as marcas `[img:N]` da resposta (do Gemini ou colada do Claude) viram os próprios prints do ticket.
 - **RCA** (ação pública): o texto de encerramento padrão para o cliente, com a descrição do incidente, a causa e a solução preenchidas.
 
 Um bloco `MODELO:` no fim da instrução faz o Gemini devolver exatamente aquele formato, preenchido. Variáveis trocadas antes do envio: `{{saudacao}}` (Bom dia, Boa tarde ou Boa noite), `{{data}}` e `{{ticket}}`.

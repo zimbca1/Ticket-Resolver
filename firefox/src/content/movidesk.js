@@ -215,9 +215,24 @@
     };
   }
 
+  // Troca as marcas [img:N] da resposta pelos prints do próprio chamado.
+  // Os ids saem da mesma leitura do DOM usada no envio, então batem com o que o modelo viu.
+  function withImages(html) {
+    if (!/img:\d+/.test(html)) return html;
+    const urls = new Map((extract().imagens || []).map((i) => [i.id, i.url]));
+    const tag = (id) => {
+      const url = urls.get(id);
+      return url ? `<img src="${url.replace(/"/g, '&quot;')}" style="max-width:100%;">` : '';
+    };
+    return html
+      .replace(/\[\s*(img:\d+(?:\s*[,;e]\s*img:\d+)*)\s*\]/g, (_m, list) => (list.match(/img:\d+/g) || []).map(tag).join('<br>'))
+      .replace(/<p>\s*<\/p>/g, '');
+  }
+
   function insert({ html, actionType }) {
     const root = findTicketRoot();
     if (!root) return { ok: false, error: 'Nenhum ticket aberto nesta aba.' };
+    html = withImages(html);
     if (actionType === 'internal' || actionType === 'public') {
       const label = root.querySelector(actionType === 'internal' ? '.ticket-action-type-select .labelInternal' : '.ticket-action-type-select .labelPublic');
       label?.click();
